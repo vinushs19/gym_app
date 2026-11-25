@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">IronPulse</string>
+    <string name="app_tagline">Per-Set Strength &amp; Muscle Growth Analytics</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_workout">Workout</string>
+    <string name="nav_history">History</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_growth">Growth</string>
+    <string name="dashboard_title">Training Overview</string>
+    <string name="todays_workout">Today\'s Workout</string>
+    <string name="weekly_summary">Weekly Summary</string>
+    <string name="recent_history">Recent Workout History</string>
+    <string name="log_workout_cta">Log Workout</string>
+    <string name="workout_entry_title">Log Exercise &amp; Sets</string>
+    <string name="add_set">Add Set</string>
+    <string name="save_exercise">Save Exercise</string>
+    <string name="update_exercise">Update Exercise</string>
+    <string name="cancel_edit">Cancel Edit</string>
+    <string name="history_title">Workout History</string>
+    <string name="progress_title">Exercise Progress</string>
+    <string name="growth_title">Muscle Growth Analytics</string>
+    <string name="growth_disclaimer">Estimates are derived from your logged training volume, strength progression, consistency, and body measurements. Strength gains do not prove muscle hypertrophy alone, and forecasts are non-guaranteed estimates.</string>
+    <string name="enter_measurements">Add Measurement</string>
+    <string name="retry">Retry</string>
+</resources>

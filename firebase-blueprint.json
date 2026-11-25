@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "WorkoutSet": {
+      "title": "WorkoutSet",
+      "description": "Individual set within a workout exercise entry recording exact weight in kg and repetitions.",
+      "type": "object",
+      "properties": {
+        "setNumber": {
+          "type": "integer",
+          "description": "1-based set index (1..30)."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Weight lifted in kilograms for this individual set (0..1000)."
+        },
+        "reps": {
+          "type": "integer",
+          "description": "Repetitions completed in this individual set (1..500)."
+        }
+      },
+      "required": ["setNumber", "weightKg", "reps"]
+    },
+    "WorkoutEntry": {
+      "title": "WorkoutEntry",
+      "description": "A logged gym exercise for a specific date, day of week, and muscle group with individual set weights and reps.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "ISO local date string YYYY-MM-DD."
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "description": "Training day name such as Monday, Tuesday, etc."
+        },
+        "muscleGroup": {
+          "type": "string",
+          "description": "Target muscle group (Chest, Back, Shoulders, Biceps, Triceps, Forearms, Quadriceps, Hamstrings, Glutes, Calves, Abs)."
+        },
+        "exerciseName": {
+          "type": "string",
+          "description": "Exercise name such as Bench Press, Squat, Lat Pulldown."
+        },
+        "sets": {
+          "type": "array",
+          "description": "Bounded list (1..30) of WorkoutSet objects storing per-set weightKg and reps."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional exercise or session notes (max 300 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp populated via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp populated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "dayOfWeek",
+        "muscleGroup",
+        "exerciseName",
+        "sets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BodyMeasurement": {
+      "title": "BodyMeasurement",
+      "description": "User body weight and circumference measurements over time for muscle growth analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "ISO local date string YYYY-MM-DD."
+        },
+        "bodyWeightKg": {
+          "type": "number",
+          "description": "Body weight in kilograms (20..400)."
+        },
+        "chestCm": {
+          "type": "number",
+          "description": "Optional chest circumference in cm."
+        },
+        "waistCm": {
+          "type": "number",
+          "description": "Optional waist circumference in cm."
+        },
+        "bicepsCm": {
+          "type": "number",
+          "description": "Optional biceps circumference in cm."
+        },
+        "forearmCm": {
+          "type": "number",
+          "description": "Optional forearm circumference in cm."
+        },
+        "shoulderCm": {
+          "type": "number",
+          "description": "Optional shoulder circumference in cm."
+        },
+        "thighCm": {
+          "type": "number",
+          "description": "Optional thigh circumference in cm."
+        },
+        "calfCm": {
+          "type": "number",
+          "description": "Optional calf circumference in cm."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional measurement notes (max 300 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp populated via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp populated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "bodyWeightKg",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workoutEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/WorkoutEntry"
+      },
+      "description": "User-scoped gym exercise logs with per-set weight and rep tracking."
+    },
+    "/users/{userId}/bodyMeasurements/{measurementId}": {
+      "schema": {
+        "$ref": "#/entities/BodyMeasurement"
+      },
+      "description": "User-scoped body weight and circumference measurement logs."
+    }
+  }
+}
