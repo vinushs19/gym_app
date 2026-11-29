@@ -1,6 +1,18 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -206,152 +218,161 @@ fun MuscleGrowthScreen(
                 }
             }
 
-            when (selectedTab) {
-                0 -> {
-                    // Forecast Cards (1, 3, 6 Months - clearly labeled as estimates)
-                    item {
-                        Text(
-                            text = "Muscle Gain Forecast (Non-Guaranteed Estimates)",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                    items(report.forecasts, key = { it.horizonLabel }) { outlook ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = {
+                        val forward = targetState >= initialState
+                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { width ->
+                            if (forward) width / 5 else -width / 5
+                        } + fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { width ->
+                                if (forward) -width / 6 else width / 6
+                            } + fadeOut(tween(180)))
+                    },
+                    label = "growth_tab_transition"
+                ) { activeTab ->
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        when (activeTab) {
+                            0 -> {
                                 Text(
-                                    text = outlook.horizonLabel.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "Muscle Gain Forecast (Non-Guaranteed Estimates)",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground
                                 )
-                                Text(
-                                    text = outlook.outlookTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = outlook.summary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                outlook.focusAreas.forEach { focus ->
+                                report.forecasts.forEach { outlook ->
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                        shape = MaterialTheme.shapes.medium
+                                    ) {
+                                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = outlook.horizonLabel.uppercase(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = outlook.outlookTitle,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = outlook.summary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            outlook.focusAreas.forEach { focus ->
+                                                Text(
+                                                    text = "• $focus",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Muscle Group Training Distribution Chart
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                    shape = MaterialTheme.shapes.large
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Text(
+                                            text = "Muscle Group Training Distribution",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Total sets across trained muscle groups",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        MuscleDistributionChart(points = report.distributionChart)
+                                    }
+                                }
+
+                                // 7-Section Final Muscle Growth Report
+                                val f = report.finalReport
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), MaterialTheme.shapes.large),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                    shape = MaterialTheme.shapes.large
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text(
+                                            text = "Final Muscle Growth Report",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        ReportBlock("1. Overall Workout Performance", f.overallPerformance)
+                                        ReportBlock("2. Strongest Progressing Muscle Group", f.strongestMuscleGroup)
+                                        ReportBlock(
+                                            "3. Muscle Groups Requiring Attention",
+                                            f.attentionMuscleGroups.joinToString("\n• ", prefix = "• ")
+                                        )
+                                        ReportBlock(
+                                            "4. Top Strength-Improving Exercises",
+                                            f.topStrengthExercises.joinToString("\n• ", prefix = "• ")
+                                        )
+                                        ReportBlock("5. Training Consistency", f.trainingConsistency)
+                                        ReportBlock("6. Body Measurement Changes", f.bodyMeasurementChanges)
+                                        ReportBlock(
+                                            "7. Personalized Recommendations",
+                                            f.recommendations.joinToString("\n• ", prefix = "• ")
+                                        )
+                                    }
+                                }
+                            }
+
+                            1 -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = "• $focus",
+                                        text = "All 11 Muscle Groups",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Text(
+                                        text = "Tap any muscle group to view weekly volume, monthly strength, development trend & exercise logs",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.secondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                report.muscleAnalytics.forEach { item ->
+                                    val isExpanded = expandedMuscle == item.muscleGroup.label
+                                    MuscleGroupAnalyticsCard(
+                                        item = item,
+                                        expanded = isExpanded,
+                                        onToggleExpand = {
+                                            expandedMuscle = if (isExpanded) null else item.muscleGroup.label
+                                        }
                                     )
                                 }
                             }
-                        }
-                    }
 
-                    // Muscle Group Training Distribution Chart
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            shape = MaterialTheme.shapes.large
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    text = "Muscle Group Training Distribution",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Total sets across trained muscle groups",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                MuscleDistributionChart(points = report.distributionChart)
-                            }
-                        }
-                    }
-
-                    // 7-Section Final Muscle Growth Report
-                    item {
-                        val f = report.finalReport
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), MaterialTheme.shapes.large),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            shape = MaterialTheme.shapes.large
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Text(
-                                    text = "Final Muscle Growth Report",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                ReportBlock("1. Overall Workout Performance", f.overallPerformance)
-                                ReportBlock("2. Strongest Progressing Muscle Group", f.strongestMuscleGroup)
-                                ReportBlock(
-                                    "3. Muscle Groups Requiring Attention",
-                                    f.attentionMuscleGroups.joinToString("\n• ", prefix = "• ")
-                                )
-                                ReportBlock(
-                                    "4. Top Strength-Improving Exercises",
-                                    f.topStrengthExercises.joinToString("\n• ", prefix = "• ")
-                                )
-                                ReportBlock("5. Training Consistency", f.trainingConsistency)
-                                ReportBlock("6. Body Measurement Changes", f.bodyMeasurementChanges)
-                                ReportBlock(
-                                    "7. Personalized Recommendations",
-                                    f.recommendations.joinToString("\n• ", prefix = "• ")
+                            2 -> {
+                                MeasurementsTabContent(
+                                    measurements = measurements,
+                                    deltas = report.measurementDeltas,
+                                    bodyWeightTrend = report.bodyWeightTrend,
+                                    onSaveMeasurement = onSaveMeasurement,
+                                    onDeleteMeasurement = onDeleteMeasurement
                                 )
                             }
                         }
-                    }
-                }
-
-                1 -> {
-                    item {
-                        Text(
-                            text = "All 11 Muscle Groups",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Tap any muscle group to view weekly volume, monthly strength, development trend & exercise logs",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    items(report.muscleAnalytics, key = { it.muscleGroup.label }) { item ->
-                        val isExpanded = expandedMuscle == item.muscleGroup.label
-                        MuscleGroupAnalyticsCard(
-                            item = item,
-                            expanded = isExpanded,
-                            onToggleExpand = {
-                                expandedMuscle = if (isExpanded) null else item.muscleGroup.label
-                            }
-                        )
-                    }
-                }
-
-                2 -> {
-                    item {
-                        MeasurementsTabContent(
-                            measurements = measurements,
-                            deltas = report.measurementDeltas,
-                            bodyWeightTrend = report.bodyWeightTrend,
-                            onSaveMeasurement = onSaveMeasurement,
-                            onDeleteMeasurement = onDeleteMeasurement
-                        )
                     }
                 }
             }
@@ -391,12 +412,19 @@ private fun MuscleGroupAnalyticsCard(
         GrowthPotentialLevel.INSUFFICIENT_DATA -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+    val borderColor by animateColorAsState(
+        targetValue = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = tween(220),
+        label = "muscle_card_border"
+    )
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
             .border(
                 width = 1.dp,
-                color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                color = borderColor,
                 shape = MaterialTheme.shapes.large
             )
             .clickable(onClick = onToggleExpand)

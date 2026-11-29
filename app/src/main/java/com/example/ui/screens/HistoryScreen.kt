@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -50,6 +55,7 @@ import com.example.ui.components.DateSelectorDialog
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.WorkoutEntrySetCard
 import com.example.ui.components.formatVolume
+import com.example.ui.components.rememberPressScale
 
 @Composable
 fun HistoryScreen(
@@ -120,9 +126,11 @@ fun HistoryScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
+                    val (pickInteraction, pickScale) = rememberPressScale()
                     OutlinedButton(
                         onClick = { showDatePicker = true },
-                        modifier = Modifier
+                        interactionSource = pickInteraction,
+                        modifier = pickScale
                             .minimumInteractiveComponentSize()
                             .testTag("history_date_picker_button")
                     ) {
@@ -206,6 +214,7 @@ fun HistoryScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                         .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), MaterialTheme.shapes.medium),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = MaterialTheme.shapes.medium
@@ -264,7 +273,8 @@ fun HistoryScreen(
                         WorkoutEntrySetCard(
                             entry = entry,
                             onEdit = { onEditEntry(entry) },
-                            onDelete = { onDeleteEntry(entry.id) }
+                            onDelete = { onDeleteEntry(entry.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
@@ -282,12 +292,18 @@ fun HistoryScreen(
                 }
                 items(filteredDaySummaries, key = { "all_${it.dateKey}" }) { day ->
                     val isSelected = day.dateKey == selectedDateKey
+                    val borderColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        animationSpec = tween(220),
+                        label = "history_day_border"
+                    )
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animateItem()
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                color = borderColor,
                                 shape = MaterialTheme.shapes.medium
                             )
                             .clickable { onSelectDate(day.dateKey) },

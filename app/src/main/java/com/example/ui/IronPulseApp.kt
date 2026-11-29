@@ -1,5 +1,14 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -109,15 +118,24 @@ fun IronPulseApp() {
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    val user = currentUser
-    if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
-    } else {
-        key(user.uid) {
-            AuthenticatedGymShell(
-                currentUserId = user.uid,
-                userName = user.displayName
-            )
+    AnimatedContent(
+        targetState = currentUser?.uid,
+        transitionSpec = {
+            (fadeIn(tween(320, easing = FastOutSlowInEasing)) +
+                scaleIn(initialScale = 0.97f, animationSpec = tween(320, easing = FastOutSlowInEasing))) togetherWith
+                fadeOut(tween(220, easing = FastOutSlowInEasing))
+        },
+        label = "auth_root_transition"
+    ) { uid ->
+        if (uid == null) {
+            AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        } else {
+            key(uid) {
+                AuthenticatedGymShell(
+                    currentUserId = uid,
+                    userName = currentUser?.displayName
+                )
+            }
         }
     }
 }
@@ -254,40 +272,83 @@ private fun AuthenticatedGymShell(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    when (val wState = workoutsState) {
-                        is UiState.Loading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    AnimatedContent(
+                        targetState = workoutsState::class,
+                        transitionSpec = {
+                            fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(180, easing = FastOutSlowInEasing))
+                        },
+                        label = "workout_data_state"
+                    ) { _ ->
+                        when (val wState = workoutsState) {
+                            is UiState.Loading -> {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                                }
                             }
-                        }
 
-                        is UiState.Error -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(20.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                EmptyStateCard(
-                                    icon = Icons.Filled.Analytics,
-                                    title = "Unable to load workout data",
-                                    subtitle = wState.message
-                                )
+                            is UiState.Error -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(20.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    EmptyStateCard(
+                                        icon = Icons.Filled.Analytics,
+                                        title = "Unable to load workout data",
+                                        subtitle = wState.message
+                                    )
+                                }
                             }
-                        }
 
-                        is UiState.Success -> {
-                            val entries = wState.data
-                            val measurements = (measurementsState as? UiState.Success)?.data.orEmpty()
+                            is UiState.Success -> {
+                                val entries = wState.data
+                                val measurements = (measurementsState as? UiState.Success)?.data.orEmpty()
 
-                            NavHost(
-                                navController = navController,
-                                startDestination = ROUTE_DASHBOARD,
-                                modifier = Modifier.fillMaxSize()
-                            ) {
+                                fun routeIndex(route: String?): Int =
+                                    TopDestinations.indexOfFirst { it.route == route }.coerceAtLeast(0)
+
+                                NavHost(
+                                    navController = navController,
+                                    startDestination = ROUTE_DASHBOARD,
+                                    modifier = Modifier.fillMaxSize(),
+                                    enterTransition = {
+                                        val forward = routeIndex(targetState.destination.route) >=
+                                            routeIndex(initialState.destination.route)
+                                        slideInHorizontally(
+                                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                            initialOffsetX = { width -> if (forward) width / 5 else -width / 5 }
+                                        ) + fadeIn(tween(240))
+                                    },
+                                    exitTransition = {
+                                        val forward = routeIndex(targetState.destination.route) >=
+                                            routeIndex(initialState.destination.route)
+                                        slideOutHorizontally(
+                                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                            targetOffsetX = { width -> if (forward) -width / 6 else width / 6 }
+                                        ) + fadeOut(tween(180))
+                                    },
+                                    popEnterTransition = {
+                                        val forward = routeIndex(targetState.destination.route) >=
+                                            routeIndex(initialState.destination.route)
+                                        slideInHorizontally(
+                                            animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                            initialOffsetX = { width -> if (forward) width / 5 else -width / 5 }
+                                        ) + fadeIn(tween(240))
+                                    },
+                                    popExitTransition = {
+                                        val forward = routeIndex(targetState.destination.route) >=
+                                            routeIndex(initialState.destination.route)
+                                        slideOutHorizontally(
+                                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                            targetOffsetX = { width -> if (forward) -width / 6 else width / 6 }
+                                        ) + fadeOut(tween(180))
+                                    }
+                                ) {
                                 composable(ROUTE_DASHBOARD) {
                                     DashboardScreen(
                                         userName = userName,
@@ -353,13 +414,14 @@ private fun AuthenticatedGymShell(
                                     )
                                 }
 
-                                composable(ROUTE_GROWTH) {
-                                    MuscleGrowthScreen(
-                                        report = growthReport,
-                                        measurements = measurements,
-                                        onSaveMeasurement = viewModel::saveBodyMeasurement,
-                                        onDeleteMeasurement = viewModel::deleteBodyMeasurement
-                                    )
+                                    composable(ROUTE_GROWTH) {
+                                        MuscleGrowthScreen(
+                                            report = growthReport,
+                                            measurements = measurements,
+                                            onSaveMeasurement = viewModel::saveBodyMeasurement,
+                                            onDeleteMeasurement = viewModel::deleteBodyMeasurement
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -1,5 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -65,6 +76,7 @@ import com.example.ui.components.DateSelectorDialog
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.WorkoutEntrySetCard
 import com.example.ui.components.formatVolume
+import com.example.ui.components.rememberPressScale
 import kotlin.math.roundToInt
 
 @Composable
@@ -152,7 +164,13 @@ fun WorkoutScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large),
+                        .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large)
+                        .animateContentSize(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = MaterialTheme.shapes.large
                 ) {
@@ -242,9 +260,11 @@ fun WorkoutScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                val (addSetInteraction, addSetScale) = rememberPressScale()
                                 OutlinedButton(
                                     onClick = onAddSet,
-                                    modifier = Modifier
+                                    interactionSource = addSetInteraction,
+                                    modifier = addSetScale
                                         .fillMaxWidth()
                                         .testTag("add_set_button")
                                 ) {
@@ -396,14 +416,22 @@ fun WorkoutScreen(
 
                         // Save / Cancel Actions
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateContentSize(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            if (editor.editingEntryId != null) {
+                            AnimatedVisibility(
+                                visible = editor.editingEntryId != null,
+                                enter = expandHorizontally(tween(220)) + fadeIn(tween(220)),
+                                exit = shrinkHorizontally(tween(180)) + fadeOut(tween(160)),
+                                modifier = Modifier.weight(1f, fill = false)
+                            ) {
+                                val (cancelInteraction, cancelScale) = rememberPressScale()
                                 OutlinedButton(
                                     onClick = onCancelEdit,
-                                    modifier = Modifier
-                                        .weight(1f)
+                                    interactionSource = cancelInteraction,
+                                    modifier = cancelScale
                                         .height(50.dp)
                                         .testTag("cancel_edit_button")
                                 ) {
@@ -412,27 +440,39 @@ fun WorkoutScreen(
                                     Text("Cancel")
                                 }
                             }
+                            val (saveInteraction, saveScale) = rememberPressScale()
                             Button(
                                 onClick = onSave,
                                 enabled = !editor.isSaving,
-                                modifier = Modifier
+                                interactionSource = saveInteraction,
+                                modifier = saveScale
                                     .weight(1.4f)
                                     .height(50.dp)
                                     .testTag("save_exercise_button")
                             ) {
-                                if (editor.isSaving) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Icon(Icons.Filled.Check, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = if (editor.editingEntryId != null) "Update Exercise" else "Save Exercise",
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                                    )
+                                AnimatedContent(
+                                    targetState = editor.isSaving,
+                                    transitionSpec = {
+                                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                                    },
+                                    label = "save_workout_button_content"
+                                ) { isSaving ->
+                                    if (isSaving) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Filled.Check, contentDescription = null)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = if (editor.editingEntryId != null) "Update Exercise" else "Save Exercise",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -489,7 +529,8 @@ fun WorkoutScreen(
                         WorkoutEntrySetCard(
                             entry = entry,
                             onEdit = { onEditEntry(entry) },
-                            onDelete = { onDeleteEntry(entry.id) }
+                            onDelete = { onDeleteEntry(entry.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }

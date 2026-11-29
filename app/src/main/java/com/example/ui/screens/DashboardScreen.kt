@@ -1,5 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,6 +74,7 @@ import com.example.ui.components.KpiMetricTile
 import com.example.ui.components.WeeklyVolumeBarChart
 import com.example.ui.components.WorkoutEntrySetCard
 import com.example.ui.components.formatVolume
+import com.example.ui.components.rememberPressScale
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.ElectricTeal
 import com.example.ui.theme.SkyCyan
@@ -173,9 +185,11 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
+                        val (logBtnInteraction, logBtnScale) = rememberPressScale()
                         Button(
                             onClick = onNavigateToWorkout,
-                            modifier = Modifier
+                            interactionSource = logBtnInteraction,
+                            modifier = logBtnScale
                                 .minimumInteractiveComponentSize()
                                 .testTag("dashboard_log_workout_button"),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
@@ -222,13 +236,23 @@ fun DashboardScreen(
             }
 
             item {
-                val exercisesCount = if (showAllTimeStats) summary.allTimeExercisesCount else summary.todayExercisesCount
-                val setsCount = if (showAllTimeStats) summary.allTimeSetsCount else summary.todaySetsCount
-                val repsCount = if (showAllTimeStats) summary.allTimeRepsCount else summary.todayRepsCount
-                val volumeKg = if (showAllTimeStats) summary.allTimeVolumeKg else summary.todayVolumeKg
-                val scopeTag = if (showAllTimeStats) "All sessions" else "Logged today"
+                AnimatedContent(
+                    targetState = showAllTimeStats,
+                    transitionSpec = {
+                        (slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 6 } +
+                            fadeIn(tween(220))) togetherWith
+                            (slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -it / 6 } +
+                                fadeOut(tween(160)))
+                    },
+                    label = "dashboard_kpi_transition"
+                ) { allTime ->
+                    val exercisesCount = if (allTime) summary.allTimeExercisesCount else summary.todayExercisesCount
+                    val setsCount = if (allTime) summary.allTimeSetsCount else summary.todaySetsCount
+                    val repsCount = if (allTime) summary.allTimeRepsCount else summary.todayRepsCount
+                    val volumeKg = if (allTime) summary.allTimeVolumeKg else summary.todayVolumeKg
+                    val scopeTag = if (allTime) "All sessions" else "Logged today"
 
-                if (isWideScreen) {
+                    if (isWideScreen) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -312,6 +336,7 @@ fun DashboardScreen(
                         }
                     }
                 }
+                }
             }
 
             // Weekly Workout Summary
@@ -319,6 +344,7 @@ fun DashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = MaterialTheme.shapes.large
@@ -368,9 +394,11 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
+                    val (addExInteraction, addExScale) = rememberPressScale()
                     OutlinedButton(
                         onClick = onNavigateToWorkout,
-                        modifier = Modifier.minimumInteractiveComponentSize()
+                        interactionSource = addExInteraction,
+                        modifier = addExScale.minimumInteractiveComponentSize()
                     ) {
                         Text("+ Add Exercise")
                     }
@@ -392,7 +420,8 @@ fun DashboardScreen(
                     WorkoutEntrySetCard(
                         entry = entry,
                         onEdit = { onEditEntry(entry) },
-                        onDelete = { onDeleteEntry(entry.id) }
+                        onDelete = { onDeleteEntry(entry.id) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }

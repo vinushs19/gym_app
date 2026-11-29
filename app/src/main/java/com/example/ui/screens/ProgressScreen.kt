@@ -1,5 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -285,12 +293,23 @@ fun ProgressScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(12.dp))
-                            ProgressionLineChart(
-                                points = if (showMonthlyVolume) report.monthlyVolume else report.weeklyVolume,
-                                lineColor = SkyCyan,
-                                primaryLabel = if (showMonthlyVolume) "Monthly Volume (kg)" else "Weekly Volume (kg)",
-                                unitSuffix = " kg"
-                            )
+                            AnimatedContent(
+                                targetState = showMonthlyVolume,
+                                transitionSpec = {
+                                    (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { if (targetState) it / 5 else -it / 5 } +
+                                        fadeIn(tween(220))) togetherWith
+                                        (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { if (targetState) -it / 5 else it / 5 } +
+                                            fadeOut(tween(180)))
+                                },
+                                label = "progress_volume_chart_transition"
+                            ) { monthly ->
+                                ProgressionLineChart(
+                                    points = if (monthly) report.monthlyVolume else report.weeklyVolume,
+                                    lineColor = SkyCyan,
+                                    primaryLabel = if (monthly) "Monthly Volume (kg)" else "Weekly Volume (kg)",
+                                    unitSuffix = " kg"
+                                )
+                            }
                         }
                     }
                 }
