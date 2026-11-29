@@ -2,6 +2,13 @@
     <string name="app_name">IronPulse</string>
     <string name="app_tagline">Per-Set Strength &amp; Muscle Growth Analytics</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_up_with_google">Sign up with Google</string>
+    <string name="auth_tab_login">Log In</string>
+    <string name="auth_tab_signup">Sign Up</string>
+    <string name="auth_login_title">Welcome Back</string>
+    <string name="auth_login_subtitle">Sign in with your Google account to restore your workout logs, set history, and muscle analytics.</string>
+    <string name="auth_signup_title">Create Your Profile</string>
+    <string name="auth_signup_subtitle">Sign up in one tap with Google to create your private cloud training log and body measurement vault.</string>
     <string name="sign_out">Sign Out</string>
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_workout">Workout</string>
